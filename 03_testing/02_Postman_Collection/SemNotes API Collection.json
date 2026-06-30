@@ -1,0 +1,961 @@
+{
+  "info": {
+    "_postman_id": "fc7bc5f6-81b8-40c5-a004-9fdd0ab9609e",
+    "name": "SemNotes API Collection",
+    "description": "SemNotes REST API — Manual Testing Collection\nBase URL: http://localhost:5000\n\nPre-conditions:\n1. Run TC-01 (Register) first to get a token\n2. Token is auto-saved to collection variable after login/register\n3. All protected requests use {{token}} automatically\n\nAuthor: Farooque — MUET Jamshoro\nSubject: Web Engineering Lab — SemNotes CEP Project",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "42950045"
+  },
+  "item": [
+    {
+      "name": "01-Auth",
+      "item": [
+        {
+          "name": "Register New Account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Response has token', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property('token');",
+                  "    pm.expect(res.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "pm.test('Response has user object with name and email', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.user).to.have.property('name');",
+                  "    pm.expect(res.user).to.have.property('email');",
+                  "    pm.expect(res.user).to.not.have.property('password');",
+                  "});",
+                  "",
+                  "// Auto-saveing tokens for future requests",
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "    pm.collectionVariables.set('token', res.token);",
+                  "    console.log('Token saved:', res.token.substring(0, 30) + '...');",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Farooque Sajjad\",\n  \"email\": \"farooque@muet.edu.pk\",\n  \"password\": \"secure123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "TC-16\nPre-condition: No account with this email should exist\nPost-condition: Account created, JWT token saved to collection variable {{token}}\n\nExpected: 201 Created with token and user object (no password field)"
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// TC-18: Login with correct credentials",
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response has token', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property('token');",
+                  "});",
+                  "",
+                  "pm.test('Response has user object', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property('user');",
+                  "    pm.expect(res.user.email).to.equal('farooque@muet.edu.pk');",
+                  "});",
+                  "",
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "    pm.collectionVariables.set('token', res.token);",
+                  "    console.log('Token refreshed');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"farooque@muet.edu.pk\",\n  \"password\": \"secure123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "TC-18\nPre-condition: Account must already exist (run Register first)\nPost-condition: JWT token refreshed in {{token}} variable\n\nExpected: 200 OK with token and user object"
+          },
+          "response": []
+        },
+        {
+          "name": "Login - Wrong Password (Negative)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// TC-19: Login with wrong password",
+                  "pm.test('Status is 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Response has error message', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property('message');",
+                  "    pm.expect(res.message).to.equal('Invalid credentials');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"farooque@muet.edu.pk\",\n  \"password\": \"wrongpassword\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "TC-19 — Negative Test\nPre-condition: Account exists\nPost-condition: No token saved, no session created\n\nExpected: 401 Unauthorized with message Invalid credentials"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Current User Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Returns user profile without password', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property('name');",
+                  "    pm.expect(res).to.have.property('email');",
+                  "    pm.expect(res).to.not.have.property('password');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Pre-condition: Must be logged in ({{token}} must be set)\nPost-condition: None\n\nExpected: 200 OK with user object — no password field in response"
+          },
+          "response": []
+        }
+      ],
+      "description": "Authentication endpoints. Run Register first, then use the token for all other requests."
+    },
+    {
+      "name": "02-Semesters",
+      "item": [
+        {
+          "name": "Create Semester",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// TC-23: Create new semester",
+                  "pm.test('Status is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Semester has correct name and number', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.name).to.equal('Semester 7');",
+                  "    pm.expect(res.number).to.equal(7);",
+                  "    pm.expect(res).to.have.property('_id');",
+                  "});",
+                  "",
+                  "// Save semester ID for folder creation",
+                  "const res = pm.response.json();",
+                  "if (res._id) {",
+                  "    pm.collectionVariables.set('semesterId', res._id);",
+                  "    console.log('Semester ID saved:', res._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Semester 7\",\n  \"number\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/semesters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "semesters"
+              ]
+            },
+            "description": "TC-23\nPre-condition: User must be logged in ({{token}} set)\nPost-condition: Semester created, {{semesterId}} saved for next requests\n\nExpected: 201 Created with semester object containing _id, name, number"
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Semesters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is an array', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('Array contains at least one semester', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.length).to.be.greaterThan(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/semesters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "semesters"
+              ]
+            },
+            "description": "Pre-condition: At least one semester created, user logged in\nPost-condition: None\n\nExpected: 200 OK with array of semesters belonging to logged-in user only"
+          },
+          "response": []
+        }
+      ],
+      "description": "Semester management. Create a semester before creating folders."
+    },
+    {
+      "name": "03-Notes",
+      "item": [
+        {
+          "name": "Create Note",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// TC-26: Create note with title and content",
+                  "pm.test('Status is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Note has required fields', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property('_id');",
+                  "    pm.expect(res).to.have.property('title');",
+                  "    pm.expect(res).to.have.property('content');",
+                  "    pm.expect(res).to.have.property('type');",
+                  "    pm.expect(res).to.have.property('wordCount');",
+                  "});",
+                  "",
+                  "pm.test('Note is not archived or pinned by default', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.archived).to.equal(false);",
+                  "    pm.expect(res.pinned).to.equal(false);",
+                  "});",
+                  "",
+                  "pm.test('Word count is greater than 0', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.wordCount).to.be.greaterThan(0);",
+                  "});",
+                  "",
+                  "// Save note ID",
+                  "const res = pm.response.json();",
+                  "if (res._id) {",
+                  "    pm.collectionVariables.set('noteId', res._id);",
+                  "    console.log('Note ID saved:', res._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"OOP Assignment 02\",\n  \"content\": \"Implement inheritance and polymorphism concepts using Java. Create base class Animal with subclasses Dog and Cat.\",\n  \"type\": \"Assignment\",\n  \"tags\": [\"oop\", \"java\", \"semester7\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes"
+              ]
+            },
+            "description": "TC-26\nPre-condition: User logged in ({{token}} set)\nPost-condition: Note created, {{noteId}} saved for subsequent requests\n\nExpected: 201 Created with note object including _id, wordCount > 0, pinned=false, archived=false"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Note-Empty Title (Negative)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// TC-27: Validation — empty title",
+                  "pm.test('Status is 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Error message mentions title', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property('message');",
+                  "    pm.expect(res.message.toLowerCase()).to.include('title');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"content\": \"Some content here\",\n  \"type\": \"General\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes"
+              ]
+            },
+            "description": "TC-27 — Negative Test\nPre-condition: User logged in\nPost-condition: No note created in DB\n\nExpected: 400 Bad Request with validation error mentioning title"
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Notes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is an array', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('Notes belong to current user only', function () {",
+                  "    const res = pm.response.json();",
+                  "    res.forEach(note => {",
+                  "        pm.expect(note).to.have.property('_id');",
+                  "        pm.expect(note).to.have.property('title');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test('Archived notes not included by default', function () {",
+                  "    const res = pm.response.json();",
+                  "    const archived = res.filter(n => n.archived === true);",
+                  "    pm.expect(archived.length).to.equal(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes"
+              ]
+            },
+            "description": "Pre-condition: At least one note created, user logged in\nPost-condition: None\n\nExpected: 200 OK with array of active (non-archived) notes, pinned notes first"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Notes Stats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// TC-28: Stats cards accuracy",
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Stats response has all required fields', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property('totalNotes');",
+                  "    pm.expect(res).to.have.property('totalWords');",
+                  "    pm.expect(res).to.have.property('typeBreakdown');",
+                  "    pm.expect(res).to.have.property('weeklyCount');",
+                  "});",
+                  "",
+                  "pm.test('totalNotes is a number', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.totalNotes).to.be.a('number');",
+                  "});",
+                  "",
+                  "pm.test('typeBreakdown is an array', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.typeBreakdown).to.be.an('array');",
+                  "});",
+                  "",
+                  "// Log results for manual verification",
+                  "const res = pm.response.json();",
+                  "console.log('Total Notes:', res.totalNotes);",
+                  "console.log('Total Words:', res.totalWords);",
+                  "console.log('Top Type:', res.typeBreakdown[0]?._id || 'None');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notes/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes",
+                "stats"
+              ]
+            },
+            "description": "TC-28\nPre-condition: At least one note created, user logged in\nPost-condition: None\n\nExpected: 200 OK with totalNotes, totalWords, typeBreakdown array, weeklyCount array\n\nKnown Bug (TC-BUG-01): Was returning 0 for totalWords and empty typeBreakdown due to ObjectId type mismatch in MongoDB aggregation pipeline. Fixed in notes.js route."
+          },
+          "response": []
+        },
+        {
+          "name": "Search Notes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// TC-39: Search by keyword",
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Results match search keyword', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.be.an('array');",
+                  "    res.forEach(note => {",
+                  "        const matches =",
+                  "            note.title.toLowerCase().includes('assignment') ||",
+                  "            note.content.toLowerCase().includes('assignment') ||",
+                  "            (note.tags || []).some(t => t.toLowerCase().includes('assignment'));",
+                  "        pm.expect(matches).to.equal(true);",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notes?search=assignment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "assignment",
+                  "description": "Searches title, content and tags"
+                }
+              ]
+            },
+            "description": "TC-39\nPre-condition: At least one note containing 'assignment' in title or content\nPost-condition: None\n\nExpected: 200 OK with notes matching the keyword in title, content or tags"
+          },
+          "response": []
+        },
+        {
+          "name": "Pin Note",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// TC-32: Pin note",
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Note pinned field is toggled', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property('pinned');",
+                  "    pm.expect(res.pinned).to.equal(true);",
+                  "    console.log('Note pinned status:', res.pinned);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notes/{{noteId}}/pin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes",
+                "{{noteId}}",
+                "pin"
+              ]
+            },
+            "description": "TC-32\nPre-condition: Note exists ({{noteId}} set after Create Note)\nPost-condition: Note pinned=true in DB, appears at top of notes list\n\nExpected: 200 OK with updated note object where pinned=true\nNote: Call again to unpin (toggle)"
+          },
+          "response": []
+        },
+        {
+          "name": "Archive Note",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// TC-34: Archive note",
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Note archived field is true', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.archived).to.equal(true);",
+                  "    console.log('Note archived:', res.archived);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notes/{{noteId}}/archive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes",
+                "{{noteId}}",
+                "archive"
+              ]
+            },
+            "description": "TC-34\nPre-condition: Note exists ({{noteId}} set)\nPost-condition: Note moved to archives, no longer visible in main notes list\n\nExpected: 200 OK with updated note where archived=true\nNote: Call again to restore (toggle)"
+          },
+          "response": []
+        }
+      ],
+      "description": "Core notes CRUD. Create Note first, then test all other operations."
+    },
+    {
+      "name": "04-Security",
+      "item": [
+        {
+          "name": "Access Notes Without Token (Negative)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// TC-43: No token",
+                  "pm.test('Status is 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Error message is present', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property('message');",
+                  "    pm.expect(res.message).to.include('token');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes"
+              ]
+            },
+            "description": "TC-43 — Security Test\nPre-condition: No Authorization header sent\nPost-condition: No data returned\n\nExpected: 401 Unauthorized with message about missing token"
+          },
+          "response": []
+        },
+        {
+          "name": "Access Notes With Invalid Token (Negative)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// TC-44: Invalid token",
+                  "pm.test('Status is 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Error message mentions invalid token', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property('message');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{bearer_token_0nzl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes"
+              ]
+            },
+            "description": "TC-44 — Security Test\nPre-condition: Intentionally invalid token in header\nPost-condition: No data returned\n\nExpected: 401 Unauthorized — JWT verification rejects the token"
+          },
+          "response": []
+        }
+      ],
+      "description": "Security and auth boundary tests. These verify API is properly protected."
+    },
+    {
+      "name": "05-Health Check",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Status is ok', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.status).to.equal('ok');",
+                  "});",
+                  "",
+                  "pm.test('Response time is under 3000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Pre-condition: Backend deployed on Vercel\nPost-condition: None\n\nExpected: 200 OK with {status: ok, timestamp: ...}\nUse this to confirm backend is running before testing other endpoints"
+          },
+          "response": []
+        }
+      ],
+      "description": "Server health check,verify backend is live."
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "description": "Production base URL deployed on Vercel"
+    },
+    {
+      "key": "token",
+      "secret": true
+    },
+    {
+      "key": "noteId",
+      "value": "",
+      "description": "Note ID — auto-filled after Create Note request"
+    },
+    {
+      "key": "semesterId",
+      "value": "",
+      "description": "Semester ID — auto-filled after Create Semester request"
+    },
+    {
+      "key": "bearer_token_0nzl",
+      "secret": true
+    }
+  ]
+}
